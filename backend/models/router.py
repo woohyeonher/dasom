@@ -32,6 +32,12 @@ from google.genai import types
 # Imported here so router.py is the only place that calls LLMs;
 # prompts.py is the only place that defines prompt text.
 from backend.utils.prompts import REASONING_SUMMARIZER_PROMPT  # noqa: E402
+from backend.utils.tracing import (  # noqa: E402
+    join_chunks,
+    messages_inputs,
+    traceable,
+    wrap_gemini_client,
+)
 
 _ROOT = Path(__file__).parent.parent.parent
 if str(_ROOT) not in sys.path:
@@ -49,7 +55,9 @@ _LLAMA_REGION = os.environ.get("LLAMA_REGION", "us-east5")
 # ── Clients ────────────────────────────────────────────────────────────────────
 
 # Gemini models — google.genai SDK in Vertex AI mode (same SDK used for embeddings)
-_client = genai.Client(vertexai=True, project=_GCP_PROJECT, location=_GCP_LOCATION)
+_client = wrap_gemini_client(
+    genai.Client(vertexai=True, project=_GCP_PROJECT, location=_GCP_LOCATION)
+)
 
 # Llama Scout MaaS: OpenAI-compatible endpoint in us-east5, v1 API path.
 # Path uses "openapi" (not "openai"); model name in the request body must
@@ -237,6 +245,13 @@ async def call_gemini_pro(
         yield token
 
 
+@traceable(
+    run_type="llm",
+    name="llama-4-scout",
+    reduce_fn=join_chunks,
+    process_inputs=messages_inputs,
+    metadata={"ls_provider": "vertex-maas", "ls_model_name": "llama-4-scout-17b-16e-instruct"},
+)
 async def call_llama_scout(
     messages: list[dict], system_prompt: str, max_retries: int = 8
 ) -> AsyncGenerator[str, None]:
@@ -315,6 +330,7 @@ async def call_llama_scout(
 # ── Reasoning summarizer ───────────────────────────────────────────────────────
 
 
+@traceable(run_type="chain", name="summarize_reasoning")
 async def summarize_reasoning(reasoning_text: str) -> str:
     """
     Return a 1-2 sentence empathetic summary of raw agent reasoning.

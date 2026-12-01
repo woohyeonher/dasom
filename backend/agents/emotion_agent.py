@@ -36,6 +36,7 @@ from backend.models.router import (
     summarize_reasoning,
 )
 from backend.rag.retriever import retrieve_examples, retrieve_psychology
+from backend.utils.tracing import tag_run, traceable
 from backend.session.manager import (
     append_history,
     broadcast_intake,
@@ -188,6 +189,7 @@ def _parse_analysis(raw: str) -> dict[str, Any]:
     return result
 
 
+@traceable(run_type="chain", name="emotion.analyze_conversation")
 async def _analyze_conversation(history: list[dict]) -> dict[str, Any]:
     """
     Non-streaming Gemini Flash call to extract structured 5W1H + confidence from
@@ -216,6 +218,7 @@ async def _analyze_conversation(history: list[dict]) -> dict[str, Any]:
 # ── Streaming helper ───────────────────────────────────────────────────────────
 
 
+@traceable(run_type="chain", name="emotion.agent_turn")
 async def _run_agent_turn(
     session_code: str,
     user_id: str,
@@ -255,6 +258,7 @@ async def _run_agent_turn(
 # ── Public API ─────────────────────────────────────────────────────────────────
 
 
+@traceable(run_type="chain", name="emotion.start_intake", tags=["emotion-agent"])
 async def start_intake(session_code: str, user_id: str) -> None:
     """
     Send the opening agent message to begin the intake conversation.
@@ -268,6 +272,7 @@ async def start_intake(session_code: str, user_id: str) -> None:
         raise KeyError(f"User '{user_id}' not in session '{session_code}'")
 
     tone = user_state.tone or "neutral"
+    tag_run(session_id=session_code, user_id=user_id, tone=tone)
     system_prompt = EMOTION_AGENT_PROMPT(tone)
     messages = [{"role": "user", "content": _START_TRIGGER}]
 
@@ -287,6 +292,7 @@ async def start_intake(session_code: str, user_id: str) -> None:
         })
 
 
+@traceable(run_type="chain", name="emotion.process_turn", tags=["emotion-agent"])
 async def process_turn(session_code: str, user_id: str, user_message: str) -> bool:
     """
     Process one user message turn in the emotion agent intake conversation.
@@ -309,6 +315,7 @@ async def process_turn(session_code: str, user_id: str, user_message: str) -> bo
         raise KeyError(f"User '{user_id}' not in session '{session_code}'")
 
     tone = user_state.tone or "neutral"
+    tag_run(session_id=session_code, user_id=user_id, tone=tone)
     system_prompt = EMOTION_AGENT_PROMPT(tone)
 
     # Store clean user message in history

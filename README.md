@@ -309,6 +309,22 @@ LLAMA_REGION=us-east5
 
 ---
 
+## Observability (LangSmith)
+
+Tracing is optional and off by default. Set these in `.env` to turn it on:
+
+```
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=<your key>
+LANGSMITH_PROJECT=dasom
+```
+
+What is traced: the emotion agent turns, each persona turn, mediator observe and synthesis calls, every RAG retrieval (as retriever spans), every Gemini call (via `wrap_gemini`, with token usage), and the Llama Scout call. Root spans carry `session_id` metadata.
+
+Privacy: Dasom keeps conversations in memory only, but LangSmith stores traces. So `LANGSMITH_HIDE_INPUTS` and `LANGSMITH_HIDE_OUTPUTS` default to `true` and traces contain only structure, timing, token counts and errors. Set both to `false` only when running synthetic scenarios, never with real couples' data.
+
+All tracing helpers live in `backend/utils/tracing.py`. With tracing off they are no-ops.
+
 ## Rebuild Vector Store
 
 The pre-built ChromaDB vector store is already included in the Docker image at `backend/chroma_db/`. You only need to rebuild if you add new documents to `data/`.

@@ -38,6 +38,7 @@ if str(_ROOT) not in sys.path:
 
 from backend.agents.persona_agent import PersonaAgent
 from backend.models.router import call_llama_scout
+from backend.utils.tracing import tag_run, traceable
 from backend.session.manager import (
     append_simulation_turn,
     broadcast_simulation,
@@ -168,6 +169,7 @@ def _parse_observer_json(raw: str) -> dict:
 _observe_call_count = 0
 
 
+@traceable(run_type="chain", name="mediator.observe", tags=["mediator"])
 async def _observe(transcript: list[dict]) -> dict:
     """
     Ask Llama Scout whether to intervene in the simulation.
@@ -205,6 +207,7 @@ async def _observe(transcript: list[dict]) -> dict:
 # ── Synthesis (Llama Scout streaming 6-section document) ──────────────────────
 
 
+@traceable(run_type="chain", name="mediator.synthesize", tags=["mediator"])
 async def _synthesize(
     session_code: str,
     output_a: dict,
@@ -262,12 +265,14 @@ async def run_simulation(
         print(traceback.format_exc(), flush=True)
 
 
+@traceable(run_type="chain", name="dasom.simulation", tags=["simulation"])
 async def _run_simulation_inner(
     session_code: str,
     user_id_a: str,
     user_id_b: str,
     max_rounds: int,
 ) -> None:
+    tag_run(session_id=session_code, max_rounds=max_rounds)
     # Load state
     state_a = get_user_state(session_code, user_id_a)
     state_b = get_user_state(session_code, user_id_b)

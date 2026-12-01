@@ -28,6 +28,7 @@ if str(_ROOT) not in sys.path:
 import chromadb
 
 from backend.rag.embeddings import CHROMA_DB_DIR, embed_query
+from backend.utils.tracing import documents_outputs, traceable
 
 _REDDIT_COLLECTION = "reddit_examples"
 _PSYCH_COLLECTION = "psychology_kb"
@@ -50,6 +51,11 @@ def _get_client() -> chromadb.PersistentClient:
     return _client
 
 
+@traceable(
+    run_type="retriever",
+    name="rag.retrieve",
+    process_outputs=documents_outputs,
+)
 def _retrieve(collection_name: str, query: str, n_results: int) -> list[dict]:
     client = _get_client()
     try:
