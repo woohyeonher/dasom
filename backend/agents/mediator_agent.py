@@ -45,6 +45,7 @@ from backend.session.manager import (
     store_synthesis,
 )
 from backend.utils.prompts import MEDIATOR_OBSERVER_PROMPT, MEDIATOR_SYNTHESIS_PROMPT
+from backend.utils.tracing import tag_run, traceable
 
 # ── Transcript formatter ───────────────────────────────────────────────────────
 
@@ -168,6 +169,7 @@ def _parse_observer_json(raw: str) -> dict:
 _observe_call_count = 0
 
 
+@traceable(name="mediator.observe")
 async def _observe(transcript: list[dict]) -> dict:
     """
     Ask Llama Scout whether to intervene in the simulation.
@@ -205,6 +207,7 @@ async def _observe(transcript: list[dict]) -> dict:
 # ── Synthesis (Llama Scout streaming 6-section document) ──────────────────────
 
 
+@traceable(name="mediator.synthesize")
 async def _synthesize(
     session_code: str,
     output_a: dict,
@@ -262,12 +265,14 @@ async def run_simulation(
         print(traceback.format_exc(), flush=True)
 
 
+@traceable(name="dasom.simulation", tags=["simulation"])
 async def _run_simulation_inner(
     session_code: str,
     user_id_a: str,
     user_id_b: str,
     max_rounds: int,
 ) -> None:
+    tag_run(session_id=session_code, max_rounds=max_rounds)
     # Load state
     state_a = get_user_state(session_code, user_id_a)
     state_b = get_user_state(session_code, user_id_b)

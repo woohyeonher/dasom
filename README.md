@@ -308,6 +308,33 @@ LLAMA_SCOUT_MODEL=llama-4-scout-17b-16e-instruct-maas
 LLAMA_REGION=us-east5
 ```
 
+`.env.example` lists every variable, including the optional LangSmith ones below.
+
+---
+
+## Observability (LangSmith)
+
+Tracing is optional and off by default. To turn it on, set these in `.env`:
+
+```
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=<your key>
+LANGSMITH_PROJECT=dasom
+```
+
+**What is traced**
+- Emotion agent: `start_intake`, `process_turn`, the streamed agent turn and the structured analysis call.
+- Persona agents: each `generate_turn`.
+- Mediator: each observer check, the synthesis, and the whole simulation as one root span.
+- RAG: every ChromaDB lookup, as a retriever span.
+- Models: every Gemini call (through langsmith's `wrap_gemini`, which is beta, with token usage), the Llama Scout call, and the reasoning summarizer.
+
+Root spans carry `session_id` metadata so one session's runs can be found together.
+
+**Privacy.** Dasom keeps conversations in memory only, but LangSmith stores traces. So `LANGSMITH_HIDE_INPUTS` and `LANGSMITH_HIDE_OUTPUTS` default to `true`: traces then hold structure, timing, token counts and errors, but not conversation text. Set both to `false` only for synthetic scenarios, never for real couples' data.
+
+All helpers live in `backend/utils/tracing.py`. With tracing off they are no-ops and behavior is unchanged.
+
 ---
 
 ## Rebuild Vector Store

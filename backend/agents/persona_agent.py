@@ -37,6 +37,7 @@ from backend.models.router import call_gemini_pro
 from backend.rag.retriever import retrieve_examples
 from backend.session.manager import broadcast_simulation
 from backend.utils.prompts import PERSONA_AGENT_PROMPT
+from backend.utils.tracing import join_chunks, tag_run, traceable
 
 # Synthetic trigger sent as the first "user" message to prompt the persona's opening
 _SIM_OPEN_TRIGGER = (
@@ -105,6 +106,7 @@ class PersonaAgent:
         )
         self._history: list[dict] = []
 
+    @traceable(name="persona.generate_turn", reduce_fn=join_chunks, tags=["persona-agent"])
     async def generate_turn(
         self, opponent_message: str | None = None
     ) -> AsyncGenerator[str, None]:
@@ -117,6 +119,7 @@ class PersonaAgent:
         Yields str tokens to the caller.
         Broadcasts simulation_token and simulation_turn SSE events.
         """
+        tag_run(session_id=self.session_code, speaker=self.label)
         trigger = _SIM_OPEN_TRIGGER if opponent_message is None else opponent_message
         self._history.append({"role": "user", "content": trigger})
 

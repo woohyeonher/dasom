@@ -36,6 +36,7 @@ from backend.models.router import (
     summarize_reasoning,
 )
 from backend.rag.retriever import retrieve_examples, retrieve_psychology
+from backend.utils.tracing import tag_run, traceable
 from backend.session.manager import (
     append_history,
     broadcast_intake,
@@ -188,6 +189,7 @@ def _parse_analysis(raw: str) -> dict[str, Any]:
     return result
 
 
+@traceable(name="emotion.analyze_conversation")
 async def _analyze_conversation(history: list[dict]) -> dict[str, Any]:
     """
     Non-streaming Gemini Flash call to extract structured 5W1H + confidence from
@@ -216,6 +218,7 @@ async def _analyze_conversation(history: list[dict]) -> dict[str, Any]:
 # ── Streaming helper ───────────────────────────────────────────────────────────
 
 
+@traceable(name="emotion.agent_turn")
 async def _run_agent_turn(
     session_code: str,
     user_id: str,
@@ -255,6 +258,7 @@ async def _run_agent_turn(
 # ── Public API ─────────────────────────────────────────────────────────────────
 
 
+@traceable(name="emotion.start_intake", tags=["emotion-agent"])
 async def start_intake(session_code: str, user_id: str) -> None:
     """
     Send the opening agent message to begin the intake conversation.
@@ -263,6 +267,7 @@ async def start_intake(session_code: str, user_id: str) -> None:
     Emits: token events (the opening message), reasoning event (if thinking produced).
     Does not emit analysis_update — no user content to analyze yet.
     """
+    tag_run(session_id=session_code)
     user_state = get_user_state(session_code, user_id)
     if user_state is None:
         raise KeyError(f"User '{user_id}' not in session '{session_code}'")
@@ -287,6 +292,7 @@ async def start_intake(session_code: str, user_id: str) -> None:
         })
 
 
+@traceable(name="emotion.process_turn", tags=["emotion-agent"])
 async def process_turn(session_code: str, user_id: str, user_message: str) -> bool:
     """
     Process one user message turn in the emotion agent intake conversation.
@@ -304,6 +310,7 @@ async def process_turn(session_code: str, user_id: str, user_message: str) -> bo
         True  — intake complete; 'done' event has been emitted
         False — intake ongoing; continue accepting user messages
     """
+    tag_run(session_id=session_code)
     user_state = get_user_state(session_code, user_id)
     if user_state is None:
         raise KeyError(f"User '{user_id}' not in session '{session_code}'")
