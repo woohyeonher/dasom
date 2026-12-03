@@ -26,7 +26,7 @@ One partner visits the frontend and clicks **Start a session**. The backend gene
 
 ### Phase 2: Emotion Agent Intake (parallel)
 
-Both partners independently complete a private intake conversation with an **Emotion Agent** (Gemini 2.5 Flash with extended thinking).
+Both partners independently complete a private intake conversation with an **Emotion Agent** (Gemini 3.5 Flash with extended thinking).
 
 **What the Emotion Agent does:**
 - Sets tone preference first — Warm and Gentle / Calm and Neutral / Direct and Straightforward. This tone propagates to all downstream agents for that user.
@@ -71,7 +71,7 @@ START → [intake_a, intake_b] (parallel fan-out)
 
 Once both users clear intake, the simulation begins. Both users watch it stream live in their browsers via SSE.
 
-**Persona Agent A and B** (Gemini 2.5 Pro) argue in alternating turns, each advocating for their respective person's perspective. They have separate system prompts and never share state until simulation begins.
+**Persona Agent A and B** (Gemini 3.1 Pro) argue in alternating turns, each advocating for their respective person's perspective. They have separate system prompts and never share state until simulation begins.
 
 **Mediator Agent** (Llama 4 Scout via Vertex AI MaaS) observes every turn as a parallel stream. It does not have a fixed intervention schedule — it decides when it has seen enough. When the mediator determines it has witnessed the core conflict, it issues a structured synthesis.
 
@@ -110,7 +110,7 @@ All session data lives in server memory: a Python dictionary keyed by the sessio
 
 ### 2. Emotion Agent Intake
 
-Each person talks privately to their own emotion agent, running independently on Gemini 2.5 Flash via Vertex AI. The two agents have no knowledge of each other or what the other person is sharing.
+Each person talks privately to their own emotion agent, running independently on Gemini 3.5 Flash via Vertex AI. The two agents have no knowledge of each other or what the other person is sharing.
 
 The agent does two things simultaneously: it holds a natural, flowing conversation, and it builds a structured profile behind the scenes — the 5W1H fields (Who, When, Where, What, Why, How), emotional labels, and underlying needs. The agent's reasoning streams to the screen in real time, but is automatically summarized into plain, empathetic language before the user sees it — the raw analytical reasoning stays hidden.
 
@@ -136,7 +136,7 @@ All agent output streams token by token using Server-Sent Events (SSE) — the s
 
 Once both users reach Medium-High or High confidence, the LangGraph pipeline advances automatically — no manual trigger needed.
 
-Two persona agents are initialized, each given only their own person's emotional profile. They have no access to the other person's intake data. Both run on Gemini 2.5 Pro with opposing system prompts — they argue back and forth in turns, speaking as the people they represent.
+Two persona agents are initialized, each given only their own person's emotional profile. They have no access to the other person's intake data. Both run on Gemini 3.1 Pro with opposing system prompts — they argue back and forth in turns, speaking as the people they represent.
 
 The Mediator Agent (Llama 4 Scout, Meta's open-source model served via Vertex AI MaaS) observes silently after every exchange. It does not intervene on a fixed schedule — it reads the transcript and decides for itself when it has seen enough: when the core tension is visible, when the conversation has gone circular, when a genuine softening has occurred, or when escalation has reached a point of diminishing returns.
 
@@ -230,8 +230,8 @@ RAG (ChromaDB, baked into Docker image):
 
 | Agent | Model | API |
 |---|---|---|
-| Emotion Agent A & B | `gemini-2.5-flash` | google-genai SDK, streaming + thinking tokens |
-| Persona Agent A & B | `gemini-2.5-pro` | google-genai SDK, streaming |
+| Emotion Agent A & B | `gemini-3.5-flash` | google-genai SDK, streaming + thinking tokens |
+| Persona Agent A & B | `gemini-3.1-pro-preview` | google-genai SDK, streaming |
 | Mediator Agent | `meta/llama-4-scout-17b-16e-instruct-maas` | Vertex AI OpenAI-compatible endpoint, `us-east5` |
 
 ---
@@ -301,8 +301,9 @@ Create `.env` at the repo root:
 ```
 GCP_PROJECT_ID=ieor-4576-agents-487001
 GCP_LOCATION=us-central1
-GEMINI_FLASH_MODEL=gemini-2.5-flash
-GEMINI_PRO_MODEL=gemini-2.5-pro
+GEMINI_LOCATION=global
+GEMINI_FLASH_MODEL=gemini-3.5-flash
+GEMINI_PRO_MODEL=gemini-3.1-pro-preview
 LLAMA_SCOUT_MODEL=llama-4-scout-17b-16e-instruct-maas
 LLAMA_REGION=us-east5
 ```

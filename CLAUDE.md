@@ -29,10 +29,10 @@ Build and execute **one step at a time**. After completing each step, stop and w
 
 | Agent | Model | Role |
 |---|---|---|
-| Emotion Agent A | Gemini 2.5 Flash | Intake conversation with Person A |
-| Emotion Agent B | Gemini 2.5 Flash | Intake conversation with Person B |
-| Persona Agent A | Gemini 2.5 Pro | Argues Person A's perspective in simulation |
-| Persona Agent B | Gemini 2.5 Pro | Argues Person B's perspective in simulation |
+| Emotion Agent A | Gemini 3.5 Flash | Intake conversation with Person A |
+| Emotion Agent B | Gemini 3.5 Flash | Intake conversation with Person B |
+| Persona Agent A | Gemini 3.1 Pro | Argues Person A's perspective in simulation |
+| Persona Agent B | Gemini 3.1 Pro | Argues Person B's perspective in simulation |
 | Mediator Agent | Llama 4 Scout (MaaS) | Observes simulation, decides when to intervene, produces synthesis | 
 
 ### All Models via Vertex AI (GCP credits — no external billing)
@@ -40,8 +40,9 @@ Build and execute **one step at a time**. After completing each step, stop and w
 ```
 GCP_PROJECT_ID=ieor-4576-agents-487001
 GCP_LOCATION=us-central1
-GEMINI_FLASH_MODEL=gemini-2.5-flash
-GEMINI_PRO_MODEL=gemini-2.5-pro
+GEMINI_LOCATION=global
+GEMINI_FLASH_MODEL=gemini-3.5-flash
+GEMINI_PRO_MODEL=gemini-3.1-pro-preview
 LLAMA_SCOUT_MODEL=meta/llama-4-scout-17b-16e-instruct-maas
 ```
 
@@ -56,7 +57,7 @@ Tone preference set         Tone preference set
 (Warm / Neutral / Direct)   (Warm / Neutral / Direct)
         ↓                           ↓
 Emotion Agent A             Emotion Agent B
-(Gemini 2.5 Flash)          (Gemini 2.5 Flash)
+(Gemini 3.5 Flash)          (Gemini 3.5 Flash)
 - Dynamic intake conversation    - Dynamic intake conversation
 - Gathers 5W1H + emotional state - Gathers 5W1H + emotional state
 - Reddit RAG few-shot examples   - Reddit RAG few-shot examples
@@ -74,7 +75,7 @@ Structured Output A         Structured Output B
 - Confidence per field      - Confidence per field
         ↓                           ↓
 Persona Agent A             Persona Agent B
-(Gemini 2.5 Pro)            (Gemini 2.5 Pro)
+(Gemini 3.1 Pro)            (Gemini 3.1 Pro)
 - Different system prompts  - Different system prompts
 - Never share state until   - Never share state until
   simulation begins           simulation begins
@@ -434,8 +435,9 @@ Flowing document style — not cards, not accordion. Reads like a thoughtful let
 ```
 GCP_PROJECT_ID=ieor-4576-agents-487001
 GCP_LOCATION=us-central1
-GEMINI_FLASH_MODEL=gemini-2.5-flash
-GEMINI_PRO_MODEL=gemini-2.5-pro
+GEMINI_LOCATION=global
+GEMINI_FLASH_MODEL=gemini-3.5-flash
+GEMINI_PRO_MODEL=gemini-3.1-pro-preview
 LLAMA_SCOUT_MODEL=llama-4-scout-17b-16e-instruct-maas
 LLAMA_REGION=us-east5
 LLAMA_ENDPOINT=https://us-east5-aiplatform.googleapis.com

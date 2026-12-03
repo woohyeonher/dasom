@@ -41,15 +41,18 @@ load_dotenv(_ROOT / ".env")
 
 _GCP_PROJECT = os.environ["GCP_PROJECT_ID"]
 _GCP_LOCATION = os.environ.get("GCP_LOCATION", "us-central1")
-_FLASH_MODEL = os.environ.get("GEMINI_FLASH_MODEL", "gemini-2.5-flash")
-_PRO_MODEL = os.environ.get("GEMINI_PRO_MODEL", "gemini-2.5-pro")
+# Gemini 3.x models are served from the "global" endpoint on this project, while
+# embeddings stay on GCP_LOCATION. Falls back to GCP_LOCATION when unset.
+_GEMINI_LOCATION = os.environ.get("GEMINI_LOCATION") or _GCP_LOCATION
+_FLASH_MODEL = os.environ.get("GEMINI_FLASH_MODEL", "gemini-3.5-flash")
+_PRO_MODEL = os.environ.get("GEMINI_PRO_MODEL", "gemini-3.1-pro-preview")
 _LLAMA_MODEL = os.environ.get("LLAMA_SCOUT_MODEL", "llama-4-scout-17b-16e-instruct-maas")
 _LLAMA_REGION = os.environ.get("LLAMA_REGION", "us-east5")
 
 # ── Clients ────────────────────────────────────────────────────────────────────
 
 # Gemini models — google.genai SDK in Vertex AI mode (same SDK used for embeddings)
-_client = genai.Client(vertexai=True, project=_GCP_PROJECT, location=_GCP_LOCATION)
+_client = genai.Client(vertexai=True, project=_GCP_PROJECT, location=_GEMINI_LOCATION)
 
 # Llama Scout MaaS: OpenAI-compatible endpoint in us-east5, v1 API path.
 # Path uses "openapi" (not "openai"); model name in the request body must
@@ -153,7 +156,7 @@ async def _stream_buffered(
 async def call_gemini_flash(
     messages: list[dict], system_prompt: str
 ) -> AsyncGenerator[str, None]:
-    """Stream tokens from Gemini 2.5 Flash (emotion agents). Retries on 429."""
+    """Stream tokens from Gemini 3.5 Flash (emotion agents). Retries on 429."""
     for token in await _stream_buffered(_FLASH_MODEL, messages, system_prompt):
         yield token
 
@@ -195,7 +198,7 @@ async def call_gemini_flash_thinking(
     messages: list[dict], system_prompt: str, max_retries: int = 5
 ) -> AsyncGenerator[dict, None]:
     """
-    Stream tokens from Gemini 2.5 Flash with thinking enabled.
+    Stream tokens from Gemini 3.5 Flash with thinking enabled.
     Yields dicts: {"type": "thinking"|"text", "content": str}
 
     Thinking parts (type="thinking") carry the model's internal reasoning.
@@ -232,7 +235,7 @@ async def call_gemini_flash_thinking(
 async def call_gemini_pro(
     messages: list[dict], system_prompt: str
 ) -> AsyncGenerator[str, None]:
-    """Stream tokens from Gemini 2.5 Pro (persona agents). Retries on 429."""
+    """Stream tokens from Gemini 3.1 Pro (persona agents). Retries on 429."""
     for token in await _stream_buffered(_PRO_MODEL, messages, system_prompt):
         yield token
 
@@ -352,13 +355,13 @@ if __name__ == "__main__":
     async def main() -> None:
         # Gemini Flash
         await _test_model(
-            "Gemini 2.5 Flash",
+            "Gemini 3.5 Flash",
             call_gemini_flash(_MESSAGES, _SYSTEM),
         )
 
         # Gemini Pro
         await _test_model(
-            "Gemini 2.5 Pro",
+            "Gemini 3.1 Pro",
             call_gemini_pro(
                 [{"role": "user", "content": "Reply in one sentence: what is the capital of France?"}],
                 _SYSTEM,
